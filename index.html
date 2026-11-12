@@ -120,6 +120,14 @@ sub, sup { font-size: .68em; line-height: 0; }
 .ctrl label.sl { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
 .ctrl label.sl output { font-family: var(--font-data); font-weight: 600; min-width: 3.2em; text-align: right; }
 .ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+/* スライダー：指でつかみやすい 大きなつまみ */
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 32px; background: transparent; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 0 0 1.5px var(--accent); }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 0 0 1.5px var(--accent); }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--accent-soft); }
+@media (pointer: coarse) { input[type="range"]::-webkit-slider-thumb { width: 32px; height: 32px; margin-top: -13px; } input[type="range"] { height: 40px; } }
 .ctrl .lab { font-size: 12px; color: var(--muted); letter-spacing: .04em; width: 100%; margin-bottom: -2px; }
 .btn { border: 1px solid var(--ink); background: var(--panel); border-radius: 4px; padding: 6px 12px; font-size: 14px; font-weight: 700; }
 .btn:hover { background: var(--chip); }
@@ -178,7 +186,7 @@ sub, sup { font-size: .68em; line-height: 0; }
 .fband { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px 10px 16px; background: var(--panel); border-bottom: 1.5px solid var(--ink); position: relative; z-index: 2; }
 .fbody { flex: 1; min-width: 0; }
 .fgen { font-size: 22px; line-height: 1.55; font-weight: 700; font-family: var(--font-data); }
-.fgen .tok { white-space: nowrap; } /* 式の とちゅうで 行がかわらないように */
+.fgen .tok { white-space: nowrap; } .fgen.wrap .tok { white-space: normal; } .fgen .tok.more { margin-left: .2em; } /* 式の とちゅうで 行がかわらないように */
 .lsay .stepn { font-family: var(--font-data); color: var(--muted); font-size: 12px; margin-right: 8px; border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; vertical-align: 2px; }
 .score .qmark { display: inline-block; margin: 0 6px 6px 0; font-size: 14px; } .score .qmark.ok { color: var(--accent); font-weight: 700; }
 .score button.qmark.ng { border: 1.5px solid var(--warm); color: var(--warm); background: var(--panel); border-radius: 14px; padding: 2px 10px; font-weight: 700; }
@@ -2054,7 +2062,7 @@ sim({
     c.row(tg.el);
     c.row(c.btn("ふる", () => roll(1), { main: true }), c.btn("100回ふる", () => roll(100)), c.btn("記録を消す", () => { resetTally(); draw(); }));
     function resetTally() { tries = 0; hits = 0; last = null; }
-    const cell = 64, gx = 70, gy = 90;
+    const cell = 64, gx = 84, gy = 90;
     const T = s("g", {}, svg), D = s("g", {}, svg);
     const isA = (a, b) => EV[ev].f(a, b);
     function draw() {
@@ -2076,17 +2084,17 @@ sim({
       const lbl = { sum: "マスの数字 = 和", prod: "マスの数字 = 積", diff: "マスの数字 = 差", none: "マス = (A の目, B の目)" }[EV[ev].show];
       s("text", { x: gx, y: gy + 6 * cell + 26, class: "mut", "font-size": 13, text: lbl }, T);
       // 結果の棒
-      const bx = 520, by = 420, bw = 240;
-      s("text", { x: bx, y: by - 14, "font-size": 14, text: "計算した確率と、実験の割合" }, T);
+      const bx = 520, by = 420, bw = 200;
+      s("text", { x: bx, y: by - 14, "font-size": 17, text: "計算した確率と、実験の割合" }, T);
       const p = cnt / 36;
       s("rect", { x: bx, y: by, width: bw, height: 18, class: "f-chip" }, T);
       s("rect", { x: bx, y: by, width: bw * p, height: 18, class: comp ? "f-bl" : "f-wm" }, T);
-      s("text", { x: bx + bw + 8, y: by + 14, class: "mono", "font-size": 13, text: fmt(p, 3) }, T);
+      s("text", { x: bx + bw + 8, y: by + 14, class: "mono", "font-size": 16, text: fmt(p, 3) }, T);
       const rf = tries ? (comp ? (tries - hits) : hits) / tries : 0;
       s("rect", { x: bx, y: by + 28, width: bw, height: 18, class: "f-chip" }, T);
       s("rect", { x: bx, y: by + 28, width: bw * rf, height: 18, class: "f-ac" }, T);
-      s("text", { x: bx + bw + 8, y: by + 42, class: "mono", "font-size": 13, text: tries ? fmt(rf, 3) : "—" }, T);
-      s("text", { x: bx, y: by + 66, class: "mut", "font-size": 12.5, text: `上：計算　下：実験（${tries} 回中 ${comp ? tries - hits : hits} 回）` }, T);
+      s("text", { x: bx + bw + 8, y: by + 42, class: "mono", "font-size": 16, text: tries ? fmt(rf, 3) : "—" }, T);
+      s("text", { x: bx, y: by + 70, class: "mut", "font-size": 16, text: `上：計算　下：実験（${tries} 回中 ${comp ? tries - hits : hits} 回）` }, T);
       const name = comp ? `P(<span class="ov">A</span>)` : "P(A)";
       let f = `${name} = ${frac(cnt, 36, true)} = ${frac(cnt, 36)} <span class="mt">≒ ${fmt(p, 3)}</span>`;
       if (comp) { const ca = 36 - cnt; f += `<br>= 1 − P(A) = 1 − ${frac(ca, 36)} <span class="mt">（A は ${ca} マス）</span>`; }
@@ -3944,7 +3952,7 @@ lesson({
       LK.text(g, 400, 498, "⇄", { size: 30, fill: BOY });
       LK.text(g, 720, 498, "2!", { size: 26, bold: true, fill: BOY });
     }
-    if (k >= 4) LK.chip(T.at(4), 690, 100, "24 × 2 = 48", "var(--ink)", 24);
+    if (k >= 4) LK.chip(T.at(4), 690, 195, "24 × 2 = 48", "var(--ink)", 26);
   },
 });
 
@@ -5236,9 +5244,10 @@ function runUnit(c, u) {
     box.appendChild(h("h3", {}, `まとめ：${u.name}`));
     box.appendChild(h("ul", { html: (meta.summary || []).map(x => `<li>${termify(x)}</li>`).join("") }));
     const lab = { ok: "○", ok2: "○（2回目）", ng: "×", skip: "−" };
-    box.appendChild(h("div", { class: "score", html: asks.map(([p, i]) => `${KIND[p.kind][0]} ${lab[result[i]] || "−"}`).join("　") + `<br>${okN === asks.length ? "全部できた！" : "× や − の問題は「課題 → 学習のきろく」から もう一度できるよ"}` }));
+    box.appendChild(h("div", { class: "score", html: asks.map(([p, i]) => `${KIND[p.kind][0]} ${lab[result[i]] || "−"}`).join("　") + `<br><small style="color:var(--muted)">○ 1 回で正解　○（2回目）ヒントのあと正解　× まちがい　− 答えずに すすんだ</small><br>${okN === asks.length ? "全部できた！" : "× や − の問題は「課題 → 学習のきろく」から もう一度できるよ"}` }));
     if (SIMS.some(d => d.id === "unittest") && VARIANTS[u.id]) box.appendChild(h("div", { class: "rv", style: "margin-top:10px" },
       h("a", { class: "btn main", href: `#unittest?u=${u.id}` }, "📝 確認テストへ ▶"),
+      (() => { const ids = typeof UNIT_IDS === "function" ? UNIT_IDS() : [], nx = ids[ids.indexOf(u.id) + 1]; return nx ? h("a", { class: "btn", href: "#" + nx }, `次の授業「${unitName(nx)}」▶`) : null; })(),
       store.get("task", null) ? h("a", { class: "btn", href: "#task" }, "📮 課題の画面へ") : null));
     return box;
   }
@@ -5271,6 +5280,8 @@ function runUnit(c, u) {
           tries++; b.disabled = true; b.classList.add("wrong");
           fb.innerHTML = `<span style="color:var(--warm)">ざんねん！</span> ${p.hint ? "ヒントを見て、" : ""}もう一度えらんでみよう`;
           moreHint();
+          /* スマホ：「ざんねん」とヒントが 下のボタンに かくれないように */
+          if (narrowMQ.matches) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
           return;
         }
         answered[pi] = true; result[pi] = o.ok ? (tries ? "ok2" : "ok") : "ng"; picked[pi] = o.t; save();
@@ -5356,6 +5367,11 @@ function runUnit(c, u) {
     if (ol) [...ol.children].forEach((li, j) => li.className = j < k ? "done" : j === k ? "cur" : "");
     [...dots.children].forEach((d, j) => d.className = j < k ? "on" : j === k ? "cur" : "");
   }
+  /* 式が 横にはみ出すときは 少しずつ 文字を小さくする（それでも入らないときは 折り返す） */
+  function fitFgen() {
+    const el = $("#fgen"); if (!el) return; el.style.fontSize = ""; el.classList.remove("wrap");
+    requestAnimationFrame(() => { let fs = parseFloat(getComputedStyle(el).fontSize), min = fs * 0.62; while (el.scrollWidth > el.clientWidth + 1 && fs > min) { fs -= 1; el.style.fontSize = fs + "px"; } el.classList.toggle("wrap", el.scrollWidth > el.clientWidth + 1); });
+  }
   function go(n) {
     const p = parts[pi], N = p.steps.length;
     if (n >= N) { if (pi < parts.length - 1) goPart(pi + 1, 0); return; }
@@ -5366,12 +5382,15 @@ function runUnit(c, u) {
     clear(G);
     try { p.render(T, k); } catch (e) { console.error(e); }
     const [kname, kcol] = KIND[p.kind];
-    const toks = (p.eq || []).filter(t => (t[3] == null || k <= t[3]) && t[1] <= k);
+    const live = (p.eq || []).filter(t => t[3] == null || k <= t[3]), toks = live.filter(t => t[1] <= k);
+    /* まだ出ていない部分があるときは「…」を付ける（「₅C₃ = ₅P₃」のような 途中の式が 正しい式に見えないように） */
+    const more = live.some(t => t[1] > k);
     const askingNow = ASK.has(p.kind) && !answered[pi];
     document.body.classList.toggle("asking", askingNow);
     $("#fgen").innerHTML = askingNow ? `<span class="tok ghost">？</span>` : toks.map(([html, st, col]) =>
-      `<span class="tok${col ? " c" + col : ""}${st > k ? " ghost" : st === k ? " now" : ""}">${html}</span>`).join("");
-    let say = p.steps[k];
+      `<span class="tok${col ? " c" + col : ""}${st > k ? " ghost" : st === k ? " now" : ""}">${html}</span>`).join("\u200b") + (more ? `\u200b<span class="tok ghost more">…</span>` : "");
+    fitFgen();
+    let say = u.isTest && !answered[pi] ? "問題を読んで、下の選択肢から 答えを えらぼう。" : p.steps[k];
     if (!answered[pi]) say += `<br><b style="color:var(--warm)">→ まず自分で解いてみよう！</b>`;
     const lastAll = pi === parts.length - 1 && k === N - 1;
     if (k === N - 1) { done[pi] = true; save(); chipBtns[pi].classList.add("done"); if (lastAll && typeof syncTask === "function") syncTask(); }
@@ -5381,7 +5400,7 @@ function runUnit(c, u) {
     else if (pi === 0 && k === 0 && meta.goal) say = `<span style="color:var(--accent);font-weight:700">🎯 めあて：${meta.goal}</span><br>` + say;
     if (lastAll) say += `<br><b style="color:var(--accent)">🎉 この単元はおわり！ 下の「まとめ」を見よう</b>`;
     setTimeout(fitStageHeight, 0);
-    c.out(`<div class="lsay"><span class="stepn">ステップ ${k + 1}/${N}</span>${termify(say)}</div>`);
+    c.out(`<div class="lsay">${u.isTest && !answered[pi] ? "" : `<span class="stepn">ステップ ${k + 1}/${N}</span>`}${termify(say)}</div>`);
     /* 段階の最後：数字をかえてもう1問 */
     if (varBox) { clear(varBox); if (k === N - 1 && p.variant && answered[pi]) varBox.appendChild(h("button", { type: "button", class: "varbtn", onclick: () => newVariant() }, "🔁 数字をかえて もう1問")); }
     /* 単元の最後：まとめ */
@@ -5396,6 +5415,11 @@ function runUnit(c, u) {
       /* テスト：答えたら すぐ次の問題へ（解説は「図の解説をすすめる」で） */
       if (!answered[pi]) next.textContent = "とばす ▶";
       else if (pi < parts.length - 1) { next.textContent = "次の問題 ▶"; nextAct = () => goPart(pi + 1, 0); }
+      else if (testEnd && !u.viewedSum) {
+        const sc = result.filter(r => r === "ok").length, show = () => { u.viewedSum = true; const sb = sumBox && sumBox.firstChild; if (sb) sb.scrollIntoView({ behavior: "smooth", block: "start" }); go(k); };
+        next.textContent = `結果を見る（${sc} / ${parts.length} 問）▼`; next.classList.add("main"); nextAct = show;
+        if (!u.shownSum) { u.shownSum = true; setTimeout(() => { const sb = sumBox && sumBox.firstChild; if (sb) sb.scrollIntoView({ behavior: "smooth", block: "start" }); }, 500); }
+      }
       else if (u.afterTest) { const a = u.afterTest(result); next.textContent = a[0]; nextAct = a[1]; if (testEnd && !u.shownSum) { u.shownSum = true; setTimeout(() => { const sb = sumBox && sumBox.firstChild; if (sb) sb.scrollIntoView({ behavior: "smooth", block: "center" }); }, 400); } }
       else { next.textContent = "結果を見る ▼"; nextAct = () => { if (!allAnswered()) return; go(k); const sb = sumBox && sumBox.firstChild; if (sb) sb.scrollIntoView({ behavior: "smooth", block: "center" }); }; }
     }
@@ -5686,8 +5710,10 @@ const plainAns = html => String(html).replace(/<span class="fr"><i>([^<]*)<\/i><
 function numericAns(html) { const a = plainAns(html); return /^-?\d+(\.\d+)?(\/\d+)?$/.test(a) ? a : null; }
 function parseNum(t) { t = String(t).trim().replace(/[０-９．／－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/−/g, "-"); if (!t) return NaN; if (t.includes("/")) { const [a, b] = t.split("/").map(Number); return b ? a / b : NaN; } return Number(t); }
 const VARIANTS = {
-  "u-perm": () => { const n = ri(5, 8), r = ri(2, 4), names = Array.from({ length: n }, (_, i) => String(i + 1)); const tpl = T_perm({ n, r, names, slot: i => `第${i + 1}走者`, intro: `${n} 人から ${r} つの走順の席をうめる` }); return { problem: `${n} 人の選手から、第1走者〜第${r}走者を決める方法は何通り？`, tpl, choices: choices4(nPr(n, r), [nCr(n, r), n ** r, nPr(n, r - 1)], " 通り"), hint: [`第1走者は ${n} 人の中から えらべる`, `${n} から 1 ずつへらして ${r} 個かける`], more: stepsMore(tpl) }; },
-  "u-comb": () => { const n = ri(5, 8), r = ri(2, 4); const tpl = T_comb({ n, r, unit: "種類", intro: `${n} 種類から ${r} 種類えらぶ（えらぶ順番は関係ない）` }); return { problem: `${n} 種類のトッピングから ${r} 種類をえらぶ方法は何通り？`, tpl, choices: choices4(nCr(n, r), [nPr(n, r), nCr(n, r - 1), n * r], " 通り"), hint: ["えらぶだけ → 組合せ", `${P(n, r)} を ${r}! でわる`], more: stepsMore(tpl) }; },
+  "u-perm": () => { const n = ri(5, 8), r = ri(2, 4), names = Array.from({ length: n }, (_, i) => String(i + 1)); const tpl = T_perm({ n, r, names, slot: i => `第${i + 1}走者`, intro: `${n} 人から ${r} つの走順の席をうめる` }); return { problem: `${n} 人の選手から、第1走者${r === 2 ? "と" : "〜"}第${r}走者を決める方法は何通り？`, tpl, choices: choices4(nPr(n, r), [nCr(n, r), n ** r, nPr(n, r - 1)], " 通り"), hint: [`第1走者は ${n} 人の中から えらべる`, `${n} から 1 ずつへらして ${r} 個かける`], more: stepsMore(tpl) }; },
+  "u-comb": () => {
+    const n = ri(5, 8), r = ri(2, 4), [unit, prob] = [["種類", `${n} 種類のトッピングから ${r} 種類をえらぶ方法は何通り？`], ["人", `${n} 人の中から ${r} 人の係をえらぶ方法は何通り？`], ["枚", `${n} 枚のちがうカードから ${r} 枚をえらぶ方法は何通り？`], ["冊", `${n} 冊のちがう本から ${r} 冊を かばんに入れる方法は何通り？`], ["人", `${n} 人から ${r} 人のチームをつくる方法は何通り？`]][rnd(5)];
+    const tpl = T_comb({ n, r, unit, intro: `${n} ${unit}から ${r} ${unit}えらぶ（えらぶ順番は関係ない）` }); return { problem: prob, tpl, choices: choices4(nCr(n, r), [nPr(n, r), nCr(n, r - 1), n * r], " 通り"), hint: ["えらぶだけ → 組合せ", `${P(n, r)} を ${r}! でわる`], more: stepsMore(tpl) }; },
   "u-set": () => { const [a, b] = [[2, 5], [3, 4], [3, 5], [2, 7], [4, 5], [3, 7]][rnd(6)], N = ri(4, 10) * 10, L = lcm(a, b), nA = Math.floor(N / a), nB = Math.floor(N / b), nAB = Math.floor(N / L), ans = nA + nB - nAB; const tpl = T_venn({ N, a, b }); return { problem: `1 から ${N} までの整数のうち、${a} または ${b} でわり切れる数はいくつ？`, tpl, choices: choices4(ans, [nA + nB, N - ans, ans + nAB], " 個"), hint: [`${a} の倍数、${b} の倍数の個数を それぞれ数える`, `重なり（${L} の倍数）を 1 回ひく`], more: stepsMore(tpl) }; },
   "u-circ": () => { const n = ri(4, 8), tpl = T_circ({ n }); return { problem: `${n} 人が円卓にすわる方法は何通り？`, tpl, choices: choices4(fact(n - 1), [fact(n), fact(n - 1) / 2, fact(n - 2)], " 通り"), hint: ["回して同じものは 1 通り → 1 人を固定", `のこり ${n - 1} 人のならべ方`], more: stepsMore(tpl) }; },
   "u-prob": () => { const red = ri(3, 5), white = ri(2, 4), n = red + white, tpl = T_balls({ red, white, want: "rr" }), a = nCr(red, 2), t = nCr(n, 2); return { problem: tpl.problem, tpl, choices: choices4(fs(a, t), [fs(red, n), fs(a + nCr(white, 2), t), fs(red * red, n * n)]), hint: [`全部の取り出し方は ${n} 個から 2 個 → ${Csub(n, 2)}`, `赤 ${red} 個から 2 個 → ${Csub(red, 2)}`], more: stepsMore(tpl) }; },
