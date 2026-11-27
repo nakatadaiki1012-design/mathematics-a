@@ -5165,6 +5165,340 @@ function T_rep({ n, r, what = "人", where = "部屋" }) {
 <script>
 "use strict";
 /* ===================== 授業：導入 → 例題 → 類題 → 応用 → 発展 ===================== */
+
+/* ===================== 授業：三角形の辺の比・五心／チェバ・メネラウス／空間図形／1次不定方程式／期待値 ===================== */
+const lenLabelB = (g, p, q, t, col, off) => { const m = V.mid(p, q), n = V.mul(V.perp(V.norm(V.sub(q, p))), off * 1.25); LK.text(g, m.x + n.x, m.y + n.y + 9, t, { size: 28, bold: true, fill: col }); };
+const rr = (x, y) => { const g = gcd(x, y) || 1; return `${x / g} : ${y / g}`; };
+const ptLbl = (g, p, t, dx, dy, col) => s("text", { x: p.x + dx, y: p.y + dy, class: "pointlbl", "text-anchor": "middle", fill: col || null, text: t }, g);
+const dotP = (g, p, col) => s("circle", { cx: p.x, cy: p.y, r: 6, fill: col || "var(--ink)" }, g);
+const triPoly = (g, A, B, Cc, extra = {}) => s("polygon", Object.assign({ points: `${A.x},${A.y} ${B.x},${B.y} ${Cc.x},${Cc.y}`, class: "ink", fill: "var(--panel)", "stroke-width": 2.5 }, extra), g);
+const fillTri = (g, P1, P2, P3, col, op = .35) => s("polygon", { points: `${P1.x},${P1.y} ${P2.x},${P2.y} ${P3.x},${P3.y}`, fill: col, "fill-opacity": op, stroke: "none" }, g);
+
+/* --- 角の二等分線：なぜ BD : DC = AB : AC か --- */
+function T_bisWhy() {
+  return {
+    eq: [["BD : DC", 3], [" = ", 3], ["AB : AC", 3, "w"]],
+    steps: [
+      `△ABC で ∠A の二等分線が 辺 BC と D で交わる。<b>BD : DC = AB : AC</b> になることを 確かめよう`,
+      `C を通り AD に平行な直線をひき、BA の延長との交点を E とする`,
+      `平行線なので ∠AEC = ∠BAD（同位角）、∠ACE = ∠DAC（錯角）。∠BAD = ∠DAC だから ∠AEC = ∠ACE → <b>△ACE は二等辺三角形で AE = AC</b>`,
+      `△BEC で AD ∥ EC なので BD : DC = BA : AE = <b class=cw>AB : AC</b>`,
+    ],
+    render(T, k) {
+      const A = { x: 400, y: 260 }, B = { x: 100, y: 500 }, Cc = { x: 520, y: 500 };
+      const ab = V.dist(A, B), ac = V.dist(A, Cc), D = V.lerp(B, Cc, ab / (ab + ac)), E = inter(B, A, Cc, V.add(Cc, V.sub(D, A)));
+      const g0 = T.at(0);
+      triPoly(g0, A, B, Cc); seg(g0, A, D, "ink", { "stroke-width": 2.5 });
+      arcAt(g0, A, B, D, 36, "", { fill: "var(--gold)", "fill-opacity": .45 }); arcAt(g0, A, D, Cc, 44, "", { fill: "var(--gold)", "fill-opacity": .25 });
+      [[A, "A", -18, -6], [B, "B", -18, 12], [Cc, "C", 20, 12], [D, "D", 0, 32]].forEach(([p, t, dx, dy]) => ptLbl(g0, p, t, dx, dy));
+      if (k >= 1) { const g = T.at(1); seg(g, A, E, "", { stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": "7 5" }); seg(g, Cc, E, "", { stroke: "var(--blue)", "stroke-width": 3 }); dotP(g, E); ptLbl(g, E, "E", -16, -6); LK.text(g, 190, 80, "AD ∥ EC", { size: 28, bold: true, fill: "var(--blue)" }); }
+      if (k >= 2) { const g = T.at(2); fillTri(g, A, E, Cc, "var(--accent)", .22); seg(g, A, E, "", { stroke: "var(--accent)", "stroke-width": 5 }); seg(g, A, Cc, "", { stroke: "var(--accent)", "stroke-width": 5 }); arcAt(g, E, A, Cc, 30, "", { fill: "var(--warm)", "fill-opacity": .5 }); arcAt(g, Cc, E, A, 30, "", { fill: "var(--warm)", "fill-opacity": .5 }); LK.chip(g, 190, 150, "AE = AC", "var(--accent)", 26); }
+      if (k >= 3) { const g = T.at(3); seg(g, B, D, "", { stroke: "var(--warm)", "stroke-width": 7, "stroke-opacity": .55 }); seg(g, D, Cc, "", { stroke: "var(--accent)", "stroke-width": 7, "stroke-opacity": .55 }); LK.chip(g, 230, 215, "BD : DC = AB : AC", "var(--warm)", 26); }
+    },
+  };
+}
+/* --- 重心 --- */
+function T_cent({ AM }) {
+  const AG = fs(AM * 2, 3), GM = fs(AM, 3);
+  return {
+    problem: `△ABC の重心を G、辺 BC の中点を M とする。中線 AM = ${AM} のとき、AG の長さは？`,
+    eq: [["AG : GM", 1], [" = 2 : 1", 1, "w"], [`　AG = ${AM} × 2/3 = ${AG}`, 2]],
+    steps: [`重心 G は 3 本の中線（頂点と 向かいの辺の中点を結ぶ線）の交点`, `重心は 中線を <b class=cw>2 : 1</b> に分ける（頂点の側が 2）`, `AG = AM × 2/3 = ${AM} × 2/3 = <b>${AG}</b>（GM = ${GM}）`],
+    render(T, k) {
+      const A = { x: 300, y: 90 }, B = { x: 110, y: 470 }, Cc = { x: 600, y: 470 }, M = V.mid(B, Cc), N = V.mid(Cc, A), L = V.mid(A, B), G = { x: (A.x + B.x + Cc.x) / 3, y: (A.y + B.y + Cc.y) / 3 };
+      const g0 = T.at(0);
+      triPoly(g0, A, B, Cc); [[A, M], [B, N], [Cc, L]].forEach(([p, q]) => seg(g0, p, q, "", { stroke: "var(--blue)", "stroke-width": 2, "stroke-dasharray": p === A ? null : "6 5" }));
+      [M, N, L].forEach(p => dotP(g0, p, "var(--blue)")); dotP(g0, G, "var(--warm)");
+      [[A, "A", 0, -14], [B, "B", -18, 12], [Cc, "C", 20, 12], [M, "M", 0, 32], [G, "G", 22, 4]].forEach(([p, t, dx, dy]) => ptLbl(g0, p, t, dx, dy));
+      lenLabelB(g0, A, M, `AM = ${AM}`, "var(--blue)", -46);
+      if (k >= 1) { const g = T.at(1); seg(g, A, G, "", { stroke: "var(--warm)", "stroke-width": 8, "stroke-opacity": .55 }); seg(g, G, M, "", { stroke: "var(--accent)", "stroke-width": 8, "stroke-opacity": .55 }); lenLabelB(g, A, G, "2", "var(--warm)", 30); lenLabelB(g, G, M, "1", "var(--accent)", 26); }
+      if (k >= 2) LK.chip(T.at(2), 660, 200, `AG = ${AG}`, "var(--warm)", 24);
+    },
+  };
+}
+/* --- 内心と角 --- */
+function T_incA({ A: a }) {
+  const half = (180 - a) / 2, ans = 90 + a / 2;
+  return {
+    problem: `△ABC の内心を I とする。∠A = ${a}° のとき、∠BIC は？`,
+    eq: [["∠B + ∠C", 1], [` = ${180 - a}°`, 1], [`　∠IBC + ∠ICB = ${half}°`, 2], [`　∠BIC = 180° − ${half}° = ${ans}°`, 3, "w"]],
+    steps: [`内心 I は 3 つの角の <b>二等分線</b> の交点（内接円の中心）`, `三角形の内角の和より ∠B + ∠C = 180° − ${a}° = <b>${180 - a}°</b>`, `I は ∠B・∠C の二等分線の上なので ∠IBC + ∠ICB = ${180 - a}° ÷ 2 = <b>${half}°</b>`, `△IBC の内角の和より ∠BIC = 180° − ${half}° = <b>${ans}°</b>`],
+    render(T, k) {
+      const tb = (half + 12) * Math.PI / 180, tc = (180 - a - half - 12) * Math.PI / 180, L = Math.min(480, 370 * (1 / Math.tan(tb) + 1 / Math.tan(tc)));
+      const B = { x: 380 - L / 2, y: 460 }, Cc = { x: 380 + L / 2, y: 460 };
+      const A = inter(B, { x: B.x + Math.cos(tb), y: B.y - Math.sin(tb) }, Cc, { x: Cc.x - Math.cos(tc), y: Cc.y - Math.sin(tc) });
+      const la = V.dist(B, Cc), lb = V.dist(Cc, A), lc = V.dist(A, B), I = { x: (la * A.x + lb * B.x + lc * Cc.x) / (la + lb + lc), y: (la * A.y + lb * B.y + lc * Cc.y) / (la + lb + lc) };
+      const g0 = T.at(0);
+      triPoly(g0, A, B, Cc); seg(g0, A, I, "", { stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "5 5" });
+      seg(g0, B, I, "", { stroke: "var(--blue)", "stroke-width": 2.2 }); seg(g0, Cc, I, "", { stroke: "var(--blue)", "stroke-width": 2.2 }); dotP(g0, I, "var(--warm)");
+      arcAt(g0, A, B, Cc, 34, "", { fill: "var(--gold)", "fill-opacity": .45 }); LK.text(g0, A.x, A.y + 62, `${a}°`, { size: 24, bold: true });
+      [[A, "A", 0, -14], [B, "B", -18, 12], [Cc, "C", 20, 12], [I, "I", 0, -16]].forEach(([p, t, dx, dy]) => ptLbl(g0, p, t, dx, dy));
+      if (k >= 1) { const g = T.at(1); arcAt(g, B, Cc, A, 44, "", { fill: "var(--accent)", "fill-opacity": .25 }); arcAt(g, Cc, A, B, 44, "", { fill: "var(--accent)", "fill-opacity": .25 }); }
+      if (k >= 2) { const g = T.at(2); arcAt(g, B, Cc, I, 60, "", { fill: "var(--blue)", "fill-opacity": .35 }); arcAt(g, Cc, I, B, 60, "", { fill: "var(--blue)", "fill-opacity": .35 }); LK.chip(g, 660, 150, `∠IBC + ∠ICB = ${half}°`, "var(--blue)", 26); }
+      if (k >= 3) { const g = T.at(3); arcAt(g, I, B, Cc, 26, "", { fill: "var(--warm)", "fill-opacity": .5 }); LK.chip(g, 660, 210, `∠BIC = ${ans}°`, "var(--warm)", 24); }
+    },
+  };
+}
+
+/* --- チェバの定理 --- */
+function T_ceva({ BD, DC, CE, EA, intro }) {
+  const A = { x: 330, y: 70 }, B = { x: 100, y: 470 }, Cc = { x: 640, y: 470 };
+  const D = V.lerp(B, Cc, BD / (BD + DC)), E = V.lerp(Cc, A, CE / (CE + EA)), P0 = inter(A, D, B, E), F = inter(Cc, P0, A, B);
+  const x = DC * EA, y = BD * CE, ans = rr(x, y);
+  const base = (T, hl) => {
+    const g0 = T.at(0);
+    triPoly(g0, A, B, Cc);
+    [[A, D], [B, E], [Cc, F]].forEach(([p, q]) => seg(g0, p, q, "", { stroke: "var(--blue)", "stroke-width": 2 }));
+    if (hl) { [[B, D, "var(--warm)"], [Cc, E, "var(--accent)"], [A, F, "var(--violet)"]].forEach(([p, q, c2]) => seg(g0, p, q, "", { stroke: c2, "stroke-width": 7, "stroke-opacity": .5, "stroke-linecap": "round" })); }
+    [D, E, F].forEach(p => dotP(g0, p)); dotP(g0, P0, "var(--blue)");
+    [[A, "A", 0, -14], [B, "B", -18, 12], [Cc, "C", 20, 12], [D, "D", 0, 32], [E, "E", 20, -4], [F, "F", -20, -4], [P0, "P", 18, -10]].forEach(([p, t, dx, dy]) => ptLbl(g0, p, t, dx, dy));
+    return g0;
+  };
+  if (intro) return {
+    eq: [["AF/FB", 3, "v"], [" × ", 3], ["BD/DC", 3, "w"], [" × ", 3], ["CE/EA", 3, "a"], [" = 1", 3]],
+    steps: [
+      `三角形の中の点 P と 3 つの頂点を結び、向かいの辺との交点を D・E・F とする`,
+      `BD : DC は △ABP と △ACP の 面積の比 と同じ（AP が共通の辺で、B・C から直線 AP までの 高さの比が BD : DC）`,
+      `同じように CE : EA = △BCP : △BAP、AF : FB = △CAP : △CBP`,
+      `3 つの比を かけると 面積が全部 約分されて <b>AF/FB × BD/DC × CE/EA = 1</b>（チェバの定理）。頂点 → 分点 → 頂点 … と ひとまわりする順に 読む`,
+    ],
+    render(T, k) {
+      if (k >= 1) { const g = T.at(1); fillTri(g, A, B, P0, "var(--warm)", .3); fillTri(g, A, Cc, P0, "var(--accent)", .3); LK.chip(g, 680, 120, "△ABP : △ACP", "var(--ink)", 26); LK.chip(g, 680, 160, "= BD : DC", "var(--warm)", 26); }
+      if (k >= 2) { const g = T.at(2); fillTri(g, B, Cc, P0, "var(--blue)", .18); }
+      base(T, k >= 3);
+      if (k >= 3) LK.chip(T.at(3), 640, 230, "かけると 1", "var(--violet)", 26);
+    },
+  };
+  return {
+    problem: `△ABC の内部の点 P と 頂点 A・B・C を結ぶ直線が、向かいの辺と D・E・F で交わる。BD : DC = ${BD} : ${DC}、CE : EA = ${CE} : ${EA} のとき、AF : FB は？`,
+    eq: [["AF/FB", 1, "v"], [" × ", 1], ["BD/DC", 1, "w"], [" × ", 1], ["CE/EA", 1, "a"], [" = 1", 1], [`　AF/FB × ${BD}/${DC} × ${CE}/${EA} = 1`, 2], [`　AF : FB = ${ans}`, 3, "w"]],
+    steps: [
+      `わかっている比：BD : DC = ${BD} : ${DC}、CE : EA = ${CE} : ${EA}`,
+      `チェバの定理：頂点 → 分点 → 頂点 … と ひとまわり。<b class=cv>AF/FB</b> × <b class=cw>BD/DC</b> × <b class=ca>CE/EA</b> = 1`,
+      `わかっている比を入れる：AF/FB × ${BD}/${DC} × ${CE}/${EA} = 1`,
+      `AF/FB = ${DC}/${BD} × ${EA}/${CE} = ${fs(x, y)} → <b>AF : FB = ${ans}</b>`,
+    ],
+    render(T, k) {
+      const g0 = base(T, k >= 1);
+      lenLabelB(g0, B, D, String(BD), "var(--warm)", -26); lenLabelB(g0, D, Cc, String(DC), "var(--warm)", -26);
+      lenLabelB(g0, Cc, E, String(CE), "var(--accent)", -26); lenLabelB(g0, E, A, String(EA), "var(--accent)", -26);
+      if (k >= 1) { const g = T.at(1); [[A, F], [F, B], [B, D], [D, Cc], [Cc, E], [E, A]].forEach(([p, q], i) => LK.arrow(g, V.lerp(p, q, .2), V.lerp(p, q, .8), ["var(--violet)", "var(--violet)", "var(--warm)", "var(--warm)", "var(--accent)", "var(--accent)"][i], 2, 0)); }
+      if (k >= 3) LK.chip(T.at(3), 650, 200, `AF : FB = ${ans}`, "var(--violet)", 24);
+    },
+  };
+}
+/* --- メネラウスの定理（直線が 2 辺と 1 辺の延長を通る） --- */
+function T_mene({ AF, FB, CE, EA }) {
+  const A = { x: 260, y: 80 }, B = { x: 70, y: 450 }, Cc = { x: 400, y: 450 };
+  const F = V.lerp(A, B, AF / (AF + FB)), E = V.lerp(Cc, A, CE / (CE + EA)), D = inter(F, E, B, Cc);
+  const x = FB * EA, y = AF * CE, ans = rr(x, y);
+  return {
+    problem: `△ABC の辺 AB 上の点 F と 辺 AC 上の点 E を通る直線が、辺 BC の延長と D で交わる。AF : FB = ${AF} : ${FB}、CE : EA = ${CE} : ${EA} のとき、BD : DC は？`,
+    eq: [["AF/FB", 1, "v"], [" × ", 1], ["BD/DC", 1, "w"], [" × ", 1], ["CE/EA", 1, "a"], [" = 1", 1], [`　${AF}/${FB} × BD/DC × ${CE}/${EA} = 1`, 3], [`　BD : DC = ${ans}`, 4, "w"]],
+    steps: [
+      `わかっている比：AF : FB = ${AF} : ${FB}、CE : EA = ${CE} : ${EA}。D は BC を のばした先`,
+      `メネラウスの定理：直線が 三角形の 3 辺（またはその延長）と交わるとき <b class=cv>AF/FB</b> × <b class=cw>BD/DC</b> × <b class=ca>CE/EA</b> = 1（チェバと同じ形）`,
+      `D は延長上の点。<b>BD</b> は B から D まで、<b>DC</b> は D から C までの長さ（どちらも D までの長さ）`,
+      `わかっている比を入れる：${AF}/${FB} × BD/DC × ${CE}/${EA} = 1`,
+      `BD/DC = ${FB}/${AF} × ${EA}/${CE} = ${fs(x, y)} → <b>BD : DC = ${ans}</b>`,
+    ],
+    render(T, k) {
+      const g0 = T.at(0);
+      seg(g0, Cc, D, "", { stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": "7 5" });
+      triPoly(g0, A, B, Cc); longLine(g0, F, D, "", { stroke: "var(--blue)", "stroke-width": 2.5 });
+      [D, E, F].forEach(p => dotP(g0, p));
+      [[A, "A", 0, -14], [B, "B", -18, 12], [Cc, "C", 0, 32], [D, "D", 10, 32], [E, "E", 20, -6], [F, "F", -20, -4]].forEach(([p, t, dx, dy]) => ptLbl(g0, p, t, dx, dy));
+      lenLabelB(g0, A, F, String(AF), "var(--violet)", 24); lenLabelB(g0, F, B, String(FB), "var(--violet)", 24);
+      lenLabelB(g0, Cc, E, String(CE), "var(--accent)", -24); lenLabelB(g0, E, A, String(EA), "var(--accent)", -24);
+      if (k >= 1) { const g = T.at(1); [[A, F, "var(--violet)"], [B, D, "var(--warm)"], [Cc, E, "var(--accent)"]].forEach(([p, q, c2]) => seg(g, p, q, "", { stroke: c2, "stroke-width": 7, "stroke-opacity": .45, "stroke-linecap": "round" })); }
+      if (k >= 2) { const g = T.at(2); LK.brace(g, B.x, D.x, 490, "BD", "var(--warm)"); LK.brace(g, Cc.x, D.x, 410, "DC", "var(--accent)", true); }
+      if (k >= 4) LK.chip(T.at(4), 600, 150, `BD : DC = ${ans}`, "var(--warm)", 24);
+    },
+  };
+}
+/* --- メネラウスで AP : PD を求める --- */
+function T_mene2({ BD, DC, CE, EA }) {
+  const A = { x: 330, y: 70 }, B = { x: 100, y: 460 }, Cc = { x: 640, y: 460 };
+  const D = V.lerp(B, Cc, BD / (BD + DC)), E = V.lerp(Cc, A, CE / (CE + EA)), P0 = inter(A, D, B, E);
+  const BC = BD + DC, x = BC * EA, y = BD * CE, ans = rr(x, y);
+  return {
+    problem: `△ABC で、辺 BC を ${BD} : ${DC} に分ける点を D、辺 CA を ${CE} : ${EA} に分ける点を E とし、AD と BE の交点を P とする。AP : PD は？`,
+    eq: [["AP/PD", 2, "v"], [" × ", 2], ["DB/BC", 2, "w"], [" × ", 2], ["CE/EA", 2, "a"], [" = 1", 2], [`　AP/PD × ${BD}/${BC} × ${CE}/${EA} = 1`, 3], [`　AP : PD = ${ans}`, 4, "w"]],
+    steps: [
+      `BD : DC = ${BD} : ${DC}、CE : EA = ${CE} : ${EA}。AP : PD を求めたい`,
+      `<b>△ADC</b> と、それを横切る直線 <b>B → P → E</b> に注目（B は 辺 DC の延長上）`,
+      `△ADC でメネラウスの定理：A → P → D → B → C → E → A とひとまわり。<b class=cv>AP/PD</b> × <b class=cw>DB/BC</b> × <b class=ca>CE/EA</b> = 1`,
+      `DB : BC = ${BD} : ${BC}（BC = BD + DC = ${BC}）。入れると AP/PD × ${BD}/${BC} × ${CE}/${EA} = 1`,
+      `AP/PD = ${BC}/${BD} × ${EA}/${CE} = ${fs(x, y)} → <b>AP : PD = ${ans}</b>`,
+    ],
+    render(T, k) {
+      const g0 = T.at(0);
+      if (k >= 1) { const g = T.at(1); fillTri(g, A, D, Cc, "var(--accent)", .2); }
+      triPoly(g0, A, B, Cc, { fill: "none" }); seg(g0, A, D, "", { stroke: "var(--ink)", "stroke-width": 2.5 }); seg(g0, B, E, "", { stroke: "var(--blue)", "stroke-width": k >= 1 ? 4 : 2.5 });
+      [D, E].forEach(p => dotP(g0, p)); dotP(g0, P0, "var(--warm)");
+      [[A, "A", 0, -14], [B, "B", -18, 12], [Cc, "C", 20, 12], [D, "D", 0, 32], [E, "E", 20, -4], [P0, "P", -20, -6]].forEach(([p, t, dx, dy]) => ptLbl(g0, p, t, dx, dy));
+      lenLabelB(g0, B, D, String(BD), "var(--warm)", -26); lenLabelB(g0, D, Cc, String(DC), "var(--warm)", -26);
+      lenLabelB(g0, Cc, E, String(CE), "var(--accent)", -26); lenLabelB(g0, E, A, String(EA), "var(--accent)", -26);
+      if (k >= 2) { const g = T.at(2); seg(g, A, P0, "", { stroke: "var(--violet)", "stroke-width": 8, "stroke-opacity": .5 }); seg(g, P0, D, "", { stroke: "var(--violet)", "stroke-width": 8, "stroke-opacity": .25 }); }
+      if (k >= 3) LK.brace(T.at(3), B.x, Cc.x, 500, `BC = ${BC}`, "var(--warm)");
+      if (k >= 4) LK.chip(T.at(4), 660, 170, `AP : PD = ${ans}`, "var(--violet)", 24);
+    },
+  };
+}
+
+/* --- 空間図形：オイラーの多面体定理 --- */
+const POLY5 = { "正四面体": [4, 6, 4, "正三角形", 3, 3], "立方体": [8, 12, 6, "正方形", 4, 3], "正八面体": [6, 12, 8, "正三角形", 3, 4], "正十二面体": [20, 30, 12, "正五角形", 5, 3], "正二十面体": [12, 30, 20, "正三角形", 3, 5] };
+function polyAt(g, name, x, y, w) {
+  const src = figPoly(name); if (!src) return;
+  const gg = s("g", {}, g);
+  gg.innerHTML = src.replace(/^<svg class="qfig" viewBox="0 0 300 200"/, `<svg x="${x - w / 2}" y="${y - w / 3}" width="${w}" height="${w * 2 / 3}" viewBox="0 0 300 200"`);
+}
+function T_euler({ name, ask, intro }) {
+  const [v, e, f, sh, k0, m] = POLY5[name];
+  if (intro) return {
+    eq: [["頂点 − 辺 + 面", 2, "w"], [" = 2", 2]],
+    steps: [
+      `立方体を数えよう：頂点 <b>8</b>、辺 <b>12</b>、面 <b>6</b>`,
+      `頂点 − 辺 + 面 = 8 − 12 + 6 = <b>2</b>`,
+      `ほかの多面体でも（へこみのない多面体なら）いつも <b>頂点 − 辺 + 面 = 2</b>（オイラーの多面体定理）`,
+      `すべての面が 同じ正多角形で、どの頂点にも 同じ数の面が集まる立体が <b>正多面体</b>。正四面体・立方体・正八面体・正十二面体・正二十面体の <b>5 種類だけ</b>`,
+    ],
+    render(T, k) {
+      if (k < 3) { polyAt(T.at(0), "立方体", 300, 300, 420); LK.chip(T.at(0), 640, 150, "頂点 8", "var(--warm)", 26); LK.chip(T.at(0), 640, 200, "辺 12", "var(--blue)", 26); LK.chip(T.at(0), 640, 250, "面 6", "var(--accent)", 26); }
+      if (k === 1 || k === 2) LK.chip(T.at(1), 610, 330, "8 − 12 + 6 = 2", "var(--ink)", 24);
+      if (k === 2) LK.chip(T.at(2), 610, 390, "いつも 2", "var(--warm)", 24);
+      if (k >= 3) { const g = T.at(3); Object.keys(POLY5).forEach((nm, i) => polyAt(g, nm, 130 + (i % 3) * 270, i < 3 ? 150 : 400, 250)); }
+    },
+  };
+  const isV = ask === "頂点", ans = isV ? v : e;
+  return {
+    problem: `${name}（${sh}の面が ${f} 枚）の <b>${ask}の数</b> は？`,
+    eq: [[`辺 = ${f} × ${k0} ÷ 2 = ${e}`, 1, "b"]].concat(isV ? [[`　頂点 = 2 + ${e} − ${f} = ${v}`, 2, "w"]] : []),
+    steps: [`${name}：${sh}（辺 ${k0} 本）の面が ${f} 枚`, `辺：面の辺を ぜんぶ数えると ${k0} × ${f} = ${k0 * f} 本分。1 本の辺を <b>2 枚の面が共有</b> しているので ÷ 2 → <b>${e}</b>`]
+      .concat(isV ? [`頂点：オイラーの多面体定理 頂点 − 辺 + 面 = 2 より 頂点 = 2 + ${e} − ${f} = <b>${v}</b>（どの頂点にも ${m} 枚の面が集まるので ${k0 * f} ÷ ${m} = ${v} でもよい）`] : []),
+    render(T, k) {
+      polyAt(T.at(0), name, 280, 290, 440);
+      LK.chip(T.at(0), 600, 150, `面 ${f} 枚（${sh}）`, "var(--accent)", 26);
+      if (k >= 1) LK.chip(T.at(1), 600, 210, `辺 ${k0} × ${f} ÷ 2 = ${e}`, "var(--blue)", 26);
+      if (k >= 2) LK.chip(T.at(2), 600, 270, `頂点 2 + ${e} − ${f} = ${v}`, "var(--warm)", 26);
+    },
+  };
+}
+/* --- サッカーボール（切頂二十面体） --- */
+function T_soccer() {
+  return {
+    problem: `サッカーボールの形（切頂二十面体）は、正五角形 12 枚と 正六角形 20 枚で できている。<b>頂点の数</b> は？`,
+    eq: [["面 = 32", 1], ["　辺 = (60 + 120) ÷ 2 = 90", 2, "b"], ["　頂点 = 2 + 90 − 32 = 60", 3, "w"]],
+    steps: [`五角形 12 枚、六角形 20 枚`, `面の数：12 + 20 = <b>32</b>`, `辺：五角形の辺 5 × 12 = 60 本分、六角形の辺 6 × 20 = 120 本分。1 本を 2 枚で共有 → (60 + 120) ÷ 2 = <b>90</b>`, `頂点：オイラーの多面体定理 頂点 = 2 + 辺 − 面 = 2 + 90 − 32 = <b>60</b>（どの頂点にも 3 枚の面が集まるので 180 ÷ 3 = 60 でもよい）`],
+    render(T, k) {
+      const g0 = T.at(0), c0 = { x: 240, y: 280 }, R = 170;
+      s("circle", { cx: c0.x, cy: c0.y, r: R, fill: "var(--panel)", stroke: "var(--ink)", "stroke-width": 3 }, g0);
+      const pent = (cx, cy, r, rot, fill) => s("polygon", { points: Array.from({ length: 5 }, (_, i) => { const t = rot + i * 2 * Math.PI / 5; return `${cx + r * Math.sin(t)},${cy - r * Math.cos(t)}`; }).join(" "), fill, stroke: "var(--ink)", "stroke-width": 2 }, g0);
+      pent(c0.x, c0.y, 46, 0, "var(--ink)");
+      for (let i = 0; i < 5; i++) { const t = i * 2 * Math.PI / 5 + Math.PI / 5; pent(c0.x + 118 * Math.sin(t), c0.y - 118 * Math.cos(t), 38, Math.PI / 5 + t, "var(--ink)"); }
+      LK.chip(g0, 600, 130, "五角形 12 枚", "var(--ink)", 26); LK.chip(g0, 600, 180, "六角形 20 枚", "var(--muted)", 26);
+      if (k >= 1) LK.chip(T.at(1), 600, 250, "面 32", "var(--accent)", 26);
+      if (k >= 2) LK.chip(T.at(2), 600, 310, "辺 90", "var(--blue)", 26);
+      if (k >= 3) LK.chip(T.at(3), 600, 370, "頂点 60", "var(--warm)", 24);
+    },
+  };
+}
+
+/* --- 1 次不定方程式 ax + by = c --- */
+const sgnS = n => n < 0 ? `− ${-n}` : `+ ${n}`, mN = n => n < 0 ? `−${-n}` : String(n), pN = n => n < 0 ? `(−${-n})` : String(n);
+const linX = (b, x0) => `x = ${b}k ${sgnS(x0)}`.replace(" + 0", ""), linY = (a, y0) => `y = −${a}k ${sgnS(y0)}`.replace(" + 0", "");
+function T_dioph({ a, b, c, x0, y0, intro, count }) {
+  const X = linX(b, x0), Y = linY(a, y0);
+  const grid = (T, hiK) => {
+    const g0 = T.at(0), O = { x: 300, y: 290 }, u = 22;
+    for (let i = -12; i <= 12; i++) { seg(g0, { x: O.x + i * u, y: 30 }, { x: O.x + i * u, y: 550 }, "", { stroke: "var(--line)", "stroke-width": i ? 1 : 2.2 }); if (Math.abs(i) <= 11) seg(g0, { x: 40, y: O.y + i * u }, { x: 560, y: O.y + i * u }, "", { stroke: "var(--line)", "stroke-width": i ? 1 : 2.2 }); }
+    LK.text(g0, 572, O.y + 6, "x", { size: 22, bold: true }); LK.text(g0, O.x, 24, "y", { size: 22, bold: true }); LK.text(g0, O.x - 12, O.y + 20, "O", { size: 18 });
+    const P = (x, y) => ({ x: O.x + x * u, y: O.y - y * u });
+    longLine(g0, P(-20, (c + 20 * a) / b), P(20, (c - 20 * a) / b), "", { stroke: "var(--blue)", "stroke-width": 2.5 });
+    LK.text(g0, 690, 60, `${a}x + ${b}y = ${c}`, { size: 22, bold: true, fill: "var(--blue)" });
+    const pts = []; for (let t = -6; t <= 6; t++) { const x = x0 + b * t, y = y0 - a * t; if (Math.abs(x) <= 11 && Math.abs(y) <= 11) pts.push([x, y, t]); }
+    return { g0, P, pts };
+  };
+  if (intro) return {
+    eq: [[`${a}(x − ${x0}) = −${b}(y ${sgnS(-y0)})`, 2], [`　→ ${X}、${Y}`, 3, "w"]],
+    steps: [
+      `${a}x + ${b}y = ${c} をみたす <b>整数</b> の x, y をさがそう。グラフの 直線上の「格子点」（x も y も整数の点）が 答え`,
+      `1 組 見つける：x = ${mN(x0)}、y = ${mN(y0)}（${a} × ${pN(x0)} + ${b} × ${pN(y0)} = ${c}）`,
+      `もとの式から ${a} × ${pN(x0)} + ${b} × ${pN(y0)} = ${c} をひくと ${a}(x − ${x0}) = −${b}(y ${sgnS(-y0)})。${a} と ${b} は 互いに素なので x − ${x0} は ${b} の倍数`,
+      `x − ${x0} = ${b}k とおくと <b>${X}、${Y}</b>（k は整数）。格子点は x が ${b} ずつ、y が ${a} ずつ 変わって ならぶ`,
+    ],
+    render(T, k) {
+      const { P, pts } = grid(T);
+      if (k >= 1) { const g = T.at(1), q = P(x0, y0); s("circle", { cx: q.x, cy: q.y, r: 12, fill: "var(--warm)" }, g); LK.chip(g, 690, 120, `(${mN(x0)}, ${mN(y0)})`, "var(--warm)", 26); }
+      if (k >= 3) { const g = T.at(3); pts.forEach(([x, y]) => { const q = P(x, y); s("circle", { cx: q.x, cy: q.y, r: 9, fill: "var(--accent)" }, g); }); for (let i = 0; i + 1 < pts.length; i++) LK.arrow(g, P(pts[i][0], pts[i][1]), P(pts[i + 1][0], pts[i + 1][1]), "var(--accent)", 1.8, 10); LK.chip(g, 690, 180, `x は ${b} ずつ`, "var(--accent)", 26); LK.chip(g, 690, 225, `y は ${a} ずつ`, "var(--accent)", 26); }
+    },
+  };
+  const sol = []; if (count) for (let t = -50; t <= 50; t++) { const x = x0 + b * t, y = y0 - a * t; if (x >= 1 && y >= 1) sol.push([x, y]); }
+  return {
+    problem: count ? `${a}x + ${b}y = ${c} をみたす <b>自然数</b> x, y の組は 何組？` : `${a}x + ${b}y = ${c} をみたす 整数 x, y を すべて 求めよ（k を整数とする）。`,
+    eq: [[`${a}(x − ${x0}) = −${b}(y ${sgnS(-y0)})`, 2, null, 2], [X + "、" + Y, 3, "w"]].concat(count ? [[`　→ ${sol.length} 組`, 4]] : []),
+    steps: [
+      `まず 1 組 見つける：x = ${mN(x0)}、y = ${mN(y0)}（${a} × ${pN(x0)} + ${b} × ${pN(y0)} = ${c}）`,
+      `もとの式から ひく：${a}x + ${b}y = ${c} と ${a} × ${pN(x0)} + ${b} × ${pN(y0)} = ${c}`,
+      `${a}(x − ${x0}) = −${b}(y ${sgnS(-y0)})。${a} と ${b} は 互いに素 → x − ${x0} は ${b} の倍数`,
+      `x − ${x0} = ${b}k とおくと <b>${X}、${Y}</b>（k は整数）`,
+    ].concat(count ? [`x ≧ 1、y ≧ 1 になる k をさがす → ${sol.map(([x, y]) => `(${x}, ${y})`).join("、")} の <b>${sol.length} 組</b>`] : []),
+    render(T, k) {
+      const { P, pts } = grid(T);
+      { const g = T.at(0), q = P(x0, y0); s("circle", { cx: q.x, cy: q.y, r: 12, fill: "var(--warm)" }, g); }
+      if (k >= 3) { const g = T.at(3); pts.forEach(([x, y]) => { const q = P(x, y); s("circle", { cx: q.x, cy: q.y, r: 9, fill: "var(--accent)" }, g); }); LK.chip(g, 690, 120, X, "var(--accent)", 26); LK.chip(g, 690, 165, Y, "var(--accent)", 26); }
+      if (count && k >= 4) { const g = T.at(4); s("rect", { x: 300, y: 290 - 11 * 22, width: 11 * 22, height: 11 * 22, fill: "var(--warm)", "fill-opacity": .08 }, g); sol.forEach(([x, y]) => { const q = P(x, y); if (Math.abs(x) <= 12 && Math.abs(y) <= 11) s("circle", { cx: q.x, cy: q.y, r: 10, fill: "none", stroke: "var(--warm)", "stroke-width": 3 }, g); }); LK.chip(g, 690, 230, `${sol.length} 組`, "var(--warm)", 24); }
+    },
+  };
+}
+/* --- 互除法で 1 組 見つける --- */
+function T_diophE({ a, b }) {
+  const rows = []; let u = a, v = b; while (v) { rows.push([u, v, Math.floor(u / v), u % v]); [u, v] = [v, u % v]; }
+  /* 拡張ユークリッド */
+  const ext = (p, q) => { if (!q) return [1, 0]; const [x1, y1] = ext(q, p % q); return [y1, x1 - Math.floor(p / q) * y1]; };
+  const [x, y] = ext(a, b);
+  return {
+    problem: `${a}x + ${b}y = 1 をみたす 整数 x, y を 1 組 求めよ。`,
+    eq: [[`${a} × ${pN(x)} + ${b} × ${pN(y)} = 1`, rows.length, "w"]],
+    steps: [`数が大きくて 見つけにくいので、<b>互除法</b> を使う`].concat(rows.slice(0, -1).map(([p, q, d, r]) => `${p} = ${q} × ${d} + <b>${r}</b>　→　${r} = ${p} − ${q} × ${d}`), [`下から順に 余りの式を 代入していくと ${a} × <b>${pN(x)}</b> + ${b} × <b>${pN(y)}</b> = 1 → <b>x = ${mN(x)}、y = ${mN(y)}</b>`]),
+    render(T, k) {
+      const g0 = T.at(0);
+      LK.text(g0, 400, 70, `${a}x + ${b}y = 1`, { size: 30, bold: true, fill: "var(--blue)" });
+      rows.slice(0, -1).forEach(([p, q, d, r], i) => { if (k >= i + 1) { const g = T.at(i + 1); LK.text(g, 250, 150 + i * 70, `${p} = ${q} × ${d} + ${r}`, { size: 26 }); LK.text(g, 580, 150 + i * 70, `${r} = ${p} − ${q} × ${d}`, { size: 24, fill: "var(--warm)" }); } });
+      if (k >= rows.length) LK.chip(T.at(rows.length), 400, 150 + (rows.length - 1) * 70 + 40, `x = ${x}、y = ${y}`, "var(--warm)", 28);
+    },
+  };
+}
+
+/* --- 期待値 --- */
+function T_expect({ title, xs, ps, unit = "", intro }) {
+  /* ps は [分子, 分母] */
+  const terms = xs.map((x, i) => [x * ps[i][0], ps[i][1]]), den = ps[0][1], num = terms.reduce((t, [n2, d]) => t + n2 * (den / d), 0), ans = fs(num, den);
+  const ansS = ans.includes("/") ? ans : ans + unit;
+  return {
+    problem: title,
+    eq: [["E = ", 2], [xs.map((x, i) => `${x} × ${fs(ps[i][0], ps[i][1])}`).join(" + "), 2, "b"], [` = ${ansS}`, 3, "w"]],
+    steps: [
+      intro ? `<b>期待値</b> は「何回も くり返したときの 1 回あたりの 平均」。値 × 確率 を 全部たして 求める` : `とりうる値を 全部 書き出す：${xs.map(x => x + unit).join("、")}`,
+      `それぞれの確率を 表にまとめる（確率の合計は 1）`,
+      `期待値 = （値 × 確率）の和：${xs.map((x, i) => `${x} × ${fs(ps[i][0], ps[i][1])}`).join(" + ")}`,
+      `= <b>${ansS}</b>${intro ? "（何回も ふると 平均は 3.5 に近づく）" : ""}`,
+    ],
+    render(T, k) {
+      const g0 = T.at(0), n = xs.length, cw = Math.min(110, 600 / n), x0 = 400 - (n * cw + 170) / 2 + 170, rowsY = [130, 200, 270];
+      ["値", "確率", "値 × 確率"].forEach((t, j) => { LK.box(g0, x0 - 170, rowsY[j] - 30, 170, 60, { fill: "var(--chip)", sw: 1.5, rx: 0 }); LK.text(g0, x0 - 85, rowsY[j] + 8, t, { size: 22, bold: true }); });
+      xs.forEach((x, i) => {
+        const cx = x0 + i * cw;
+        LK.box(g0, cx, rowsY[0] - 30, cw, 60, { sw: 1.5, rx: 0 }); LK.text(g0, cx + cw / 2, rowsY[0] + 8, String(x) + unit, { size: 24, bold: true });
+        LK.box(g0, cx, rowsY[1] - 30, cw, 60, { sw: 1.5, rx: 0 }); LK.box(g0, cx, rowsY[2] - 30, cw, 60, { sw: 1.5, rx: 0 });
+        if (k >= 1) LK.text(T.at(1), cx + cw / 2, rowsY[1] + 8, fs(ps[i][0], ps[i][1]), { size: 24, fill: "var(--blue)" });
+        if (k >= 2) LK.text(T.at(2), cx + cw / 2, rowsY[2] + 8, fs(terms[i][0], terms[i][1]), { size: 24, fill: "var(--warm)" });
+      });
+      if (k >= 3) LK.chip(T.at(3), 400, 400, `期待値 = ${ansS}`, "var(--warm)", 30);
+    },
+  };
+}
+
 const KIND = {
   intro: ["導入", "var(--accent)", "このタイプの問題と考え方"],
   example: ["例題", "var(--blue)", "先生といっしょに解く"],
@@ -5512,6 +5846,36 @@ unit({
   ],
 });
 unit({
+  id: "u-expect", name: "期待値", sub: "1 回あたりの 平均",
+  parts: [
+    { kind: "intro", title: "期待値とは", lead: "何回もくり返したときの 1 回あたりの平均を <b>期待値</b> という。<b>（値 × 確率）を全部たす</b>。", tpl: T_expect({ title: "サイコロを 1 回ふるとき、出る目の期待値は？", xs: [1, 2, 3, 4, 5, 6], ps: [[1, 6], [1, 6], [1, 6], [1, 6], [1, 6], [1, 6]], intro: true }) },
+    { kind: "example", title: "くじの賞金", tpl: T_expect({ title: "100 本のくじに 1 等 1000 円が 5 本、2 等 100 円が 20 本、のこりは はずれ（0 円）。1 本引くときの 賞金の期待値は？", xs: [1000, 100, 0], ps: [[5, 100], [20, 100], [75, 100]], unit: " 円" }) },
+    { kind: "practice", title: "コインの表の枚数", tpl: T_expect({ title: "コインを 2 枚 投げる。表が出る枚数の 期待値は？", xs: [0, 1, 2], ps: [[1, 4], [2, 4], [1, 4]], unit: " 枚" }), choices: ["1 枚", "1/2 枚", "3/2 枚", "2 枚"] },
+    { kind: "apply", title: "得かどうか", tpl: T_expect({ title: "サイコロを 1 回ふり、出た目 × 100 円 もらえるゲーム。もらえる金額の期待値は？（参加費が 300 円なら 期待値のほうが 大きいので 得）", xs: [100, 200, 300, 400, 500, 600], ps: [[1, 6], [1, 6], [1, 6], [1, 6], [1, 6], [1, 6]], unit: " 円" }), choices: ["350 円", "300 円", "250 円", "600 円"] },
+    { kind: "hard", title: "玉の個数の期待値", tpl: T_expect({ title: "赤玉 3 個・白玉 2 個の袋から 同時に 2 個とり出す。とり出した 赤玉の個数の 期待値は？（0 個：1/10、1 個：6/10、2 個：3/10）", xs: [0, 1, 2], ps: [[1, 10], [6, 10], [3, 10]], unit: " 個" }), choices: ["6/5 個", "1 個", "3/5 個", "3/2 個"] },
+  ],
+});
+unit({
+  id: "u-tri", name: "三角形の辺の比・五心", sub: "角の二等分線・重心・内心",
+  parts: [
+    { kind: "intro", title: "角の二等分線と辺の比", lead: "∠A の二等分線は 向かいの辺を <b>AB : AC</b> に分ける。なぜそうなるかを 平行線で見よう。", tpl: T_bisWhy() },
+    { kind: "example", title: "長さを求める", problem: "△ABC で AB = 6、AC = 4、BC = 5。∠A の二等分線と 辺 BC の交点を D とするとき、BD の長さは？", tpl: T_bis({ AB: 6, AC: 4, BC: 5 }) },
+    { kind: "practice", title: "長さを求める（類題）", problem: "△ABC で AB = 8、AC = 6、BC = 7。∠A の二等分線と 辺 BC の交点を D とするとき、BD の長さは？", tpl: T_bis({ AB: 8, AC: 6, BC: 7 }), choices: ["4", "3", "7/2", "16/3"] },
+    { kind: "apply", title: "重心", tpl: T_cent({ AM: 12 }), choices: ["8", "6", "4", "9"] },
+    { kind: "hard", title: "内心と角", tpl: T_incA({ A: 70 }), choices: ["125°", "110°", "140°", "55°"] },
+  ],
+});
+unit({
+  id: "u-ceva", name: "チェバ・メネラウスの定理", sub: "比のかけ算は 1",
+  parts: [
+    { kind: "intro", title: "チェバの定理", lead: "三角形の中の点から 3 本の線。<b>AF/FB × BD/DC × CE/EA = 1</b> になるわけを 面積で見よう。", tpl: T_ceva({ BD: 2, DC: 3, CE: 1, EA: 2, intro: true }) },
+    { kind: "example", title: "チェバで比を求める", tpl: T_ceva({ BD: 2, DC: 3, CE: 1, EA: 2 }) },
+    { kind: "practice", title: "チェバ（類題）", tpl: T_ceva({ BD: 1, DC: 2, CE: 3, EA: 4 }), choices: ["8 : 3", "3 : 8", "3 : 2", "2 : 1"] },
+    { kind: "apply", title: "メネラウスの定理", tpl: T_mene({ AF: 1, FB: 1, CE: 1, EA: 2 }), choices: ["2 : 1", "1 : 2", "1 : 1", "3 : 1"] },
+    { kind: "hard", title: "メネラウスで AP : PD", tpl: T_mene2({ BD: 1, DC: 2, CE: 1, EA: 1 }), choices: ["3 : 1", "2 : 1", "3 : 2", "4 : 1"] },
+  ],
+});
+unit({
   id: "u-circle", name: "円周角の定理", sub: "円の中の角",
   parts: [
     { kind: "intro", ref: "f-insc", title: "円周角 = 中心角 ÷ 2", lead: "同じ弧に対する <b>円周角は中心角の半分</b>。なぜそうなるかを図で証明しよう。" },
@@ -5532,6 +5896,16 @@ unit({
   ],
 });
 unit({
+  id: "u-poly", name: "空間図形（多面体）", sub: "オイラーの多面体定理",
+  parts: [
+    { kind: "intro", title: "頂点 − 辺 + 面 = 2", lead: "多面体の 頂点・辺・面の数には きまりがある。<b>頂点 − 辺 + 面 = 2</b>（オイラーの多面体定理）。", tpl: T_euler({ name: "立方体", intro: true }) },
+    { kind: "example", title: "正十二面体", tpl: T_euler({ name: "正十二面体", ask: "頂点" }) },
+    { kind: "practice", title: "正八面体の頂点", tpl: T_euler({ name: "正八面体", ask: "頂点" }), choices: ["6", "8", "12", "4"] },
+    { kind: "apply", title: "正二十面体の辺", tpl: T_euler({ name: "正二十面体", ask: "辺" }), choices: ["30", "60", "20", "12"] },
+    { kind: "hard", title: "サッカーボール", tpl: T_soccer(), choices: ["60", "90", "32", "120"] },
+  ],
+});
+unit({
   id: "u-div", name: "約数と最大公約数", sub: "素因数分解・互除法",
   parts: [
     { kind: "intro", ref: "f-div", title: "約数の個数と和", lead: "素因数分解すると、約数は <b>表にならべて数えられる</b>。" },
@@ -5539,6 +5913,16 @@ unit({
     { kind: "practice", title: "200 の約数", problem: "200 の正の約数は何個？", tpl: T_div({ N: 200 }), choices: ["12 個", "6 個", "10 個", "8 個"] },
     { kind: "apply", title: "互除法", problem: "91 と 35 の最大公約数を、ユークリッドの互除法で求めよ。", tpl: T_euclid({ a: 91, b: 35 }), choices: ["7", "1", "5", "35"] },
     { kind: "hard", title: "大きな数の互除法", problem: "1001 と 221 の最大公約数を求めよ。", tpl: T_euclid({ a: 1001, b: 221 }), choices: ["13", "7", "11", "17"] },
+  ],
+});
+unit({
+  id: "u-dioph", name: "1 次不定方程式", sub: "ax + by = c の整数解",
+  parts: [
+    { kind: "intro", title: "整数解は 等間隔にならぶ", lead: "ax + by = c をみたす 整数 x, y は、<b>1 組見つければ あとは 決まった間かくで ならぶ</b>。", tpl: T_dioph({ a: 2, b: 3, c: 12, x0: 0, y0: 4, intro: true }) },
+    { kind: "example", title: "3x + 5y = 1", tpl: T_dioph({ a: 3, b: 5, c: 1, x0: 2, y0: -1 }) },
+    { kind: "practice", title: "5x + 3y = 1", tpl: T_dioph({ a: 5, b: 3, c: 1, x0: 2, y0: -3 }), choices: ["x = 3k + 2、y = −5k − 3", "x = 5k + 2、y = −3k − 3", "x = 3k + 2、y = 5k − 3", "x = 2k + 3、y = −3k − 5"] },
+    { kind: "apply", title: "自然数の解", tpl: T_dioph({ a: 3, b: 5, c: 40, x0: 5, y0: 5, count: true }), choices: ["2 組", "3 組", "1 組", "8 組"] },
+    { kind: "hard", title: "互除法で 1 組", tpl: T_diophE({ a: 23, b: 17 }), choices: ["x = 3、y = −4", "x = −4、y = 3", "x = 3、y = 4", "x = 4、y = −3"] },
   ],
 });
 unit({
@@ -5558,6 +5942,36 @@ unit({
    HELP[単元][段階] = { hint: [ヒント1, ヒント2], more: くわしい解説 } */
 const pp = t => `<p>${t}</p>`, calc = t => `<div class="calc">${t}</div>`, miss = t => `<div class="miss">${t}</div>`;
 const HELP = {
+  "u-expect": [
+    {}, {},
+    { hint: ["表が出る枚数は 0・1・2 枚", "確率は 1/4・2/4・1/4。値 × 確率 を たす"], more: calc("0 × 1/4 + 1 × 2/4 + 2 × 1/4 = 0 + 1/2 + 1/2 = <b>1 枚</b>") + miss("3/2：確率を 1/3 ずつ（同様に確からしくない）にしている。表表・表裏・裏表・裏裏の 4 通りで数える。") },
+    { hint: ["もらえる金額は 100〜600 円、どれも確率 1/6", "（100 + 200 + … + 600）÷ 6"], more: calc("(100 + 200 + 300 + 400 + 500 + 600) × 1/6 = 2100 ÷ 6 = <b>350 円</b>") + pp("参加費 300 円より 期待値 350 円のほうが大きいので、何回もやると 平均で 1 回 50 円 得します。") },
+    { hint: ["赤の個数は 0・1・2 個", "0 × 1/10 + 1 × 6/10 + 2 × 3/10"], more: calc("0 × 1/10 + 1 × 6/10 + 2 × 3/10 = 6/10 + 6/10 = 12/10 = <b>6/5 個</b>") + pp("確率の求め方：全部 ₅C₂ = 10 通り。赤 1 個は 3 × 2 = 6 通り、赤 2 個は ₃C₂ = 3 通り。") },
+  ],
+  "u-tri": [
+    {}, { more: calc("BD : DC = AB : AC = 6 : 4 = 3 : 2<br>BD = 5 × 3/5 = <b>3</b>") },
+    { hint: ["BD : DC = AB : AC", "8 : 6 = 4 : 3。BC = 7 を 4 : 3 に分ける"], more: calc("BD : DC = 8 : 6 = 4 : 3<br>BD = 7 × 4/7 = <b>4</b>") + miss("3：DC を答えている。B に近いのは AB の側。") },
+    { hint: ["重心は 中線を 2 : 1 に分ける", "頂点の側が 2。AG = AM × 2/3"], more: calc("AG = 12 × 2/3 = <b>8</b>（GM = 4）") + miss("6：まん中で分けている。重心は 2 : 1。") },
+    { hint: ["∠B + ∠C = 180° − 70°", "I は二等分線の上なので、その半分が ∠IBC + ∠ICB"], more: calc("∠B + ∠C = 110°<br>∠IBC + ∠ICB = 55°<br>∠BIC = 180° − 55° = <b>125°</b>") + miss("140°：外心の ∠BOC = 2∠A と まちがえている。") },
+  ],
+  "u-ceva": [
+    {}, { more: calc("AF/FB × 2/3 × 1/2 = 1<br>AF/FB = 3/2 × 2/1 = 3 → <b>AF : FB = 3 : 1</b>") },
+    { hint: ["チェバ：AF/FB × BD/DC × CE/EA = 1", "AF/FB × 1/2 × 3/4 = 1"], more: calc("AF/FB × 1/2 × 3/4 = 1<br>AF/FB = 2 × 4/3 = 8/3 → <b>8 : 3</b>") + miss("3 : 8：分数を ひっくり返し忘れている。") },
+    { hint: ["メネラウス：AF/FB × BD/DC × CE/EA = 1（チェバと同じ形）", "1/1 × BD/DC × 1/2 = 1"], more: calc("1/1 × BD/DC × 1/2 = 1<br>BD/DC = 2 → <b>BD : DC = 2 : 1</b>") + pp("C は BD の まん中になります（BC = CD）。") },
+    { hint: ["△ADC と 直線 BPE でメネラウス", "AP/PD × DB/BC × CE/EA = 1。DB : BC = 1 : 3"], more: calc("AP/PD × 1/3 × 1/1 = 1<br>AP/PD = 3 → <b>AP : PD = 3 : 1</b>") + miss("2 : 1：重心と まちがえている。D は BC の中点ではない。") },
+  ],
+  "u-poly": [
+    {}, {},
+    { hint: ["正八面体：正三角形の面が 8 枚", "辺 = 3 × 8 ÷ 2 = 12。頂点 = 2 + 辺 − 面"], more: calc("辺 = 3 × 8 ÷ 2 = 12<br>頂点 = 2 + 12 − 8 = <b>6</b>") + miss("8：面の数を答えている。") },
+    { hint: ["正二十面体：正三角形の面が 20 枚", "1 本の辺を 2 枚の面が共有"], more: calc("辺 = 3 × 20 ÷ 2 = <b>30</b>") + miss("60：÷ 2 を忘れている（同じ辺を 2 回数えている）。") },
+    { hint: ["面 = 12 + 20 = 32", "辺 = (5 × 12 + 6 × 20) ÷ 2"], more: calc("面 32、辺 (60 + 120) ÷ 2 = 90<br>頂点 = 2 + 90 − 32 = <b>60</b>") },
+  ],
+  "u-dioph": [
+    {}, {},
+    { hint: ["1 組：x = 2、y = −3（10 − 9 = 1）", "5(x − 2) = −3(y + 3)。x − 2 = 3k"], more: calc("5x + 3y = 1、5 × 2 + 3 × (−3) = 1<br>ひくと 5(x − 2) = −3(y + 3)<br>x − 2 = 3k → <b>x = 3k + 2、y = −5k − 3</b>") + miss("x = 5k + 2：x の きざみは 相手の係数 3。") },
+    { hint: ["1 組：x = 5、y = 5", "x = 5k + 5、y = −3k + 5。x ≧ 1、y ≧ 1 になる k は？"], more: calc("x = 5k + 5 ≧ 1 → k ≧ 0<br>y = −3k + 5 ≧ 1 → k ≦ 1<br>k = 0, 1 → (5, 5)、(10, 2) の <b>2 組</b>") + miss("3 組：x = 0（k = −1）を入れている。0 は自然数ではない。") },
+    { hint: ["23 = 17 × 1 + 6、17 = 6 × 2 + 5、6 = 5 × 1 + 1", "1 = 6 − 5 から 下の式を 順に代入"], more: calc("1 = 6 − 5 = 6 − (17 − 6 × 2) = 6 × 3 − 17<br>= (23 − 17) × 3 − 17 = 23 × 3 + 17 × (−4)<br>→ <b>x = 3、y = −4</b>") },
+  ],
   "u-perm": [
     { more: pp("順列は「<b>席を1つずつうめていく</b>」と考えます。1番目の席は 5人のだれでもよいので 5通り。2番目の席には、1番目にすわった人はもうすわれないので 4通り。") + pp("1番目が A でも B でも、そのあと 2番目の選び方はいつも 4通りずつ。だから「5通りそれぞれに 4通り」で、たし算ではなく <b>かけ算</b> になります（積の法則）。") + calc("₅P₃ = 5 × 4 × 3 = 60（3つの席 → 3個かける）") + miss("5 + 4 + 3 = 12 とたしてしまう。樹形図の枝は「分かれる」ので かけ算です。") },
     { more: pp("委員長と副委員長は <b>役がちがう</b> ので、A が委員長・B が副委員長 と、B が委員長・A が副委員長 は別のえらび方です。だから「ならべる」と同じ考え方（順列）になります。") + calc("委員長 4通り × 副委員長 3通り = 12通り（₄P₂）") + miss("₄C₂ = 6 にしてしまう。役がある（順番がある）ときは組合せではなく順列です。") },
@@ -5674,6 +6088,11 @@ const HELP = {
 "use strict";
 /* ===================== 授業：めあて・まとめ・数字をかえた練習 ===================== */
 const UNIT_META = {
+  "u-expect": { goal: "値と確率の表をつくって 期待値を求められる", summary: ["期待値 = （値 × 確率）の和", "確率の合計は 1（表をつくって たしかめる）", "期待値は 何回もくり返したときの 1 回あたりの平均。損か得かの 判断に使える"] },
+  "u-tri": { goal: "角の二等分線の比・重心・内心の性質を使って 長さや角を求められる", summary: ["角の二等分線：BD : DC = AB : AC", "重心は 中線を 2 : 1 に分ける（頂点の側が 2）", "内心は 角の二等分線の交点：∠BIC = 90° + ∠A ÷ 2", "外心は 外接円の中心：∠BOC = 2∠A（鋭角三角形）"] },
+  "u-ceva": { goal: "チェバ・メネラウスの定理で 線分の比を求められる", summary: ["チェバ：AF/FB × BD/DC × CE/EA = 1（頂点と中の点を結ぶ 3 本の線）", "メネラウス：直線が 3 辺（の延長）と交わるときも 同じ形の式", "読む順は 頂点 → 分点 → 頂点 … と ひとまわり", "メネラウスは「どの三角形」と「どの直線」かを 先に決める"] },
+  "u-poly": { goal: "オイラーの多面体定理と 辺の数え方で、多面体の頂点・辺・面の数を求められる", summary: ["頂点 − 辺 + 面 = 2（オイラーの多面体定理）", "辺の数 = （面の辺の数の合計）÷ 2（1 本の辺を 2 枚の面が共有）", "正多面体は 正四面体・立方体・正八面体・正十二面体・正二十面体の 5 種類"] },
+  "u-dioph": { goal: "1 組の解から ax + by = c の 整数解を すべて表せる", summary: ["まず 1 組（x₀, y₀）を見つける（見つけにくいときは 互除法）", "a(x − x₀) = −b(y − y₀)、a と b は互いに素 → x − x₀ = bk", "一般解：x = bk + x₀、y = −ak + y₀（k は整数）"] },
   "u-perm": { goal: "「ならべる」ときの数を、席をうめる図とかけ算で求められる", summary: ["ₙPᵣ = n × (n−1) × … （r 個かける）", "かけ算になるのは「それぞれに 同じ数ずつ 分かれる」から（積の法則）", "場所に条件があるときは、<b>条件のある場所から先に</b> 決める", "となり合うものは <b>ひとかたまり</b> にして、中の入れかえもかける"] },
   "u-comb": { goal: "「えらぶだけ」のとき ₙCᵣ を使い、順列とのちがいを説明できる", summary: ["ₙCᵣ = ₙPᵣ ÷ r!（同じ組の ならべ方 r! 通りを 1 つにまとめる）", "順番がある（役がちがう）→ 順列、ない → 組合せ", "名前のない組に分けるときは、最後に（組の数）! でわる", "最短経路は「→ と ↑ のならべ方」→ 組合せで数えられる"] },
   "u-set": { goal: "ベン図をかいて「または」「でない」の個数を求められる", summary: ["n(A∪B) = n(A) + n(B) − n(A∩B)", "「a でも b でもわり切れる」は <b>最小公倍数</b> の倍数", "「〜でない」は 全体からひく（ベン図の外側）"] },
@@ -5710,6 +6129,19 @@ const plainAns = html => String(html).replace(/<span class="fr"><i>([^<]*)<\/i><
 function numericAns(html) { const a = plainAns(html); return /^-?\d+(\.\d+)?(\/\d+)?$/.test(a) ? a : null; }
 function parseNum(t) { t = String(t).trim().replace(/[０-９．／－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/−/g, "-"); if (!t) return NaN; if (t.includes("/")) { const [a, b] = t.split("/").map(Number); return b ? a / b : NaN; } return Number(t); }
 const VARIANTS = {
+  "u-tri": () => { let AB, AC, BC; do { AB = ri(4, 10); AC = ri(3, 9); } while (AB === AC); BC = Math.abs(AB - AC) + 1 + rnd(AB + AC - Math.abs(AB - AC) - 1); const tpl = T_bis({ AB, AC, BC }), BD = fs(BC * AB, AB + AC);
+    return { problem: `△ABC で AB = ${AB}、AC = ${AC}、BC = ${BC}。∠A の二等分線と 辺 BC の交点を D とするとき、BD の長さは？`, tpl, choices: choices4(BD, [fs(BC * AC, AB + AC), fs(BC, 2), fs(BC * AB, AC)]), hint: ["BD : DC = AB : AC", `BC = ${BC} を ${AB} : ${AC} に分ける`], more: stepsMore(tpl) }; },
+  "u-ceva": () => { let BD, DC, CE, EA; do { BD = ri(1, 4); DC = ri(1, 5); CE = ri(1, 4); EA = ri(1, 5); } while (DC * EA === BD * CE || BD === DC || gcd(BD, DC) !== 1 || gcd(CE, EA) !== 1); const tpl = T_ceva({ BD, DC, CE, EA }), ans = rr(DC * EA, BD * CE);
+    const ws = [rr(BD * CE, DC * EA), rr(DC * CE, BD * EA), rr(BD * EA, DC * CE), rr(DC * EA + 1, BD * CE), rr(DC + EA, BD + CE)].filter((w, i, a) => w !== ans && a.indexOf(w) === i);
+    return { problem: tpl.problem, tpl, choices: [ans, ...ws.slice(0, 3)], hint: ["AF/FB × BD/DC × CE/EA = 1", `AF/FB × ${BD}/${DC} × ${CE}/${EA} = 1`], more: stepsMore(tpl) }; },
+  "u-poly": () => { const names = Object.keys(POLY5), name = names[rnd(names.length)], ask = rnd(2) ? "頂点" : "辺", [v, e, f, , k0] = POLY5[name], ans = ask === "頂点" ? v : e, tpl = T_euler({ name, ask });
+    return { problem: tpl.problem, tpl, choices: choices4(ans, [ask === "頂点" ? e : v, f, k0 * f, ans * 2]), hint: ["辺 = （面の辺の数の合計）÷ 2", "頂点 − 辺 + 面 = 2"], more: stepsMore(tpl) }; },
+  "u-dioph": () => { let a, b; do { a = ri(2, 7); b = ri(2, 7); } while (a === b || gcd(a, b) !== 1); let x0 = 1; while ((1 - a * x0) % b !== 0) x0++; const y0 = (1 - a * x0) / b, tpl = T_dioph({ a, b, c: 1, x0, y0 });
+    const ok = `${linX(b, x0)}、${linY(a, y0)}`, ws = [`${linX(a, x0)}、${linY(b, y0)}`, `${linX(b, x0)}、y = ${a}k ${sgnS(y0)}`, `${linX(b, y0)}、${linY(a, x0)}`].filter((w, i, arr) => w !== ok && arr.indexOf(w) === i);
+    return { problem: tpl.problem, tpl, choices: [ok, ...ws], hint: [`1 組：x = ${x0}、y = ${y0}`, `${a}(x − ${x0}) = −${b}(y ${sgnS(-y0)})`], more: stepsMore(tpl) }; },
+  "u-expect": () => { const p1 = [1000, 500][rnd(2)], c1 = ri(1, 5), p2 = [100, 200][rnd(2)], c2 = ri(5, 20), N = 100, E = (p1 * c1 + p2 * c2) / N;
+    const tpl = T_expect({ title: `${N} 本のくじに 1 等 ${p1} 円が ${c1} 本、2 等 ${p2} 円が ${c2} 本、のこりは はずれ。1 本引くときの 賞金の期待値は？`, xs: [p1, p2, 0], ps: [[c1, N], [c2, N], [N - c1 - c2, N]], unit: " 円" });
+    return { problem: tpl.problem, tpl, choices: choices4(E, [(p1 + p2) / 2, p1 * c1 / N, (p1 + p2) / 3 | 0, E * 2], " 円"), hint: ["値 × 確率 を たす", `${p1} × ${c1}/${N} + ${p2} × ${c2}/${N} + 0`], more: stepsMore(tpl) }; },
   "u-perm": () => { const n = ri(5, 8), r = ri(2, 4), names = Array.from({ length: n }, (_, i) => String(i + 1)); const tpl = T_perm({ n, r, names, slot: i => `第${i + 1}走者`, intro: `${n} 人から ${r} つの走順の席をうめる` }); return { problem: `${n} 人の選手から、第1走者${r === 2 ? "と" : "〜"}第${r}走者を決める方法は何通り？`, tpl, choices: choices4(nPr(n, r), [nCr(n, r), n ** r, nPr(n, r - 1)], " 通り"), hint: [`第1走者は ${n} 人の中から えらべる`, `${n} から 1 ずつへらして ${r} 個かける`], more: stepsMore(tpl) }; },
   "u-comb": () => {
     const n = ri(5, 8), r = ri(2, 4), [unit, prob] = [["種類", `${n} 種類のトッピングから ${r} 種類をえらぶ方法は何通り？`], ["人", `${n} 人の中から ${r} 人の係をえらぶ方法は何通り？`], ["枚", `${n} 枚のちがうカードから ${r} 枚をえらぶ方法は何通り？`], ["冊", `${n} 冊のちがう本から ${r} 冊を かばんに入れる方法は何通り？`], ["人", `${n} 人から ${r} 人のチームをつくる方法は何通り？`]][rnd(5)];
@@ -7708,7 +8140,7 @@ function brag(text, note) {
 }
 
 /* ---------- 苦手の記録：クイズ・ゲームで まちがえた 問題の種類を 数える（学習のきろくで 復習をすすめる） ---------- */
-const KEY_UNIT = { perm: "u-perm", circ: "u-circ", comb: "u-comb", tri: "u-comb", route: "u-comb", dice: "u-prob", atleast: "u-prob", coin: "u-binom", divisors: "u-div", gcdq: "u-div", bin: "u-base", angle: "u-circle", quad: "u-circle", power: "u-power" };
+const KEY_UNIT = { bis: "u-tri", centroid: "u-tri", poly: "u-poly", perm: "u-perm", circ: "u-circ", comb: "u-comb", tri: "u-comb", route: "u-comb", dice: "u-prob", atleast: "u-prob", coin: "u-binom", divisors: "u-div", gcdq: "u-div", bin: "u-base", angle: "u-circle", quad: "u-circle", power: "u-power" };
 function noteMiss(key, ok) {
   if (!key) return;
   const m = store.get("missKeys", {}), e = m[key] || { n: 0, ok: 0 };
@@ -9073,7 +9505,7 @@ GCATS.cnt.push("evenNum", "zero3", "incl", "mixsel", "atleastg", "group", "route
 GCATS.prob.push("lot", "ballsDiff", "atleastRed", "binomDice");
 GCATS.geo.push("incAngle", "triRange");
 GCATS.int.push("remainder", "baseAdd", "legendre", "gcdlcm");
-Object.assign(KEY_UNIT, { evenNum: "u-perm", zero3: "u-perm", incl: "u-comb", mixsel: "u-comb", atleastg: "u-comb", group: "u-comb", routeVia: "u-comb", juzu: "u-circ", circadj: "u-circ", lot: "u-prob", ballsDiff: "u-prob", atleastRed: "u-prob", binomDice: "u-binom", remainder: "u-div", baseAdd: "u-base", legendre: "u-div", gcdlcm: "u-div" });
+Object.assign(KEY_UNIT, { incAngle: "u-tri", triRange: "u-tri", evenNum: "u-perm", zero3: "u-perm", incl: "u-comb", mixsel: "u-comb", atleastg: "u-comb", group: "u-comb", routeVia: "u-comb", juzu: "u-circ", circadj: "u-circ", lot: "u-prob", ballsDiff: "u-prob", atleastRed: "u-prob", binomDice: "u-binom", remainder: "u-div", baseAdd: "u-base", legendre: "u-div", gcdlcm: "u-div" });
 Object.assign(FORMULA, {
   evenNum: ["条件のある位から", "偶数 → 一の位を先に決める。のこりを ならべて かける"],
   zero3: ["0 のカード", "百の位に 0 は使えない → 百の位を先に決める"],
