@@ -506,6 +506,13 @@ button.qch { box-shadow: 3px 3px 0 var(--sc); cursor: pointer; } button.qch:acti
 .sprob { display: flex; gap: 8px; align-items: baseline; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 6px 10px; font-size: 15.5px; line-height: 1.55; font-weight: 600; }
 .sprob > b { flex: none; font-size: 11px; color: var(--panel); background: var(--muted); border-radius: 3px; padding: 1px 6px; }
 .gfig.small .qfig { max-height: 150px; }
+.qdone { margin-top: 10px; border: 3px solid var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 12px 14px 0; text-align: center; overflow: hidden; animation: qpop .3s ease-out; } @keyframes qpop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+.qdone.ng { border-color: var(--warm); background: var(--warm-soft); }
+.qdone .qdt { font-size: 24px; font-weight: 800; color: var(--accent); } .qdone.ng .qdt { color: var(--warm); }
+.qdone .qds { font-size: 14px; margin: 4px 0 10px; } .qdone .btn { margin-bottom: 10px; }
+.qdone .qbar { height: 5px; margin: 0 -14px; background: var(--line); } .qdone .qbar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; animation: qbar linear forwards; } .qdone.ng .qbar i { background: var(--warm); }
+@keyframes qbar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.sprob.newq { animation: newq 1.1s ease-out; } @keyframes newq { 0% { box-shadow: 0 0 0 0 var(--warm); background: var(--warm-soft); } 100% { box-shadow: 0 0 0 10px transparent; } }
 .certimg { margin: 12px 0; } .certimg .certpng { display: block; width: 100%; max-width: 420px; margin: 8px auto; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .ftab { border-collapse: collapse; font-size: 14px; margin: 2px auto; } .ftab th, .ftab td { white-space: nowrap; border: 1px solid var(--line, #ccc); padding: 3px 8px; text-align: center; } .ftab th { font-weight: 600; background: var(--chip); } .ftab td { font-variant-numeric: tabular-nums; }
 .ws { display: flex; flex-direction: column; gap: 6px; }
@@ -8033,7 +8040,7 @@ function newGame(cfg, seed, mode, startAt) {
   G = { cfg, T, log: [], missRun: 0, qs: makeQs(cfg, seed), qi: 0, score: 0, combo: 0, maxCombo: 0, ok: 0, miss: 0, gain: 0, mode, startAt, endAt: startAt + T * 1000, q: null, lock: false, over: false, pick: -1 };
   nextQ(); return G;
 }
-function nextQ() { G.q = G.qs[G.qi % G.qs.length]; G.qi++; G.qStart = G.sStart = now(); G.lock = false; G.pick = -1; G.hint = false; G.si = 0; G.sres = []; G.spick = []; if (G.pad) G.pad.clear(); }
+function nextQ() { G.q = G.qs[G.qi % G.qs.length]; G.qi++; G.qStart = G.sStart = now(); G.lock = false; G.pick = -1; G.hint = false; G.si = 0; G.sres = []; G.spick = []; G.qPts = 0; G.qdone = false; if (G.pad) G.pad.clear(); }
 function playShell(box, title) {
   clear(box);
   box.appendChild(h("div", { class: "gplay" },
@@ -8095,7 +8102,7 @@ function drawStepQ(el, q) {
   const n = q.steps.length, si = G.si, done = G.pick >= 0, NUM = "①②③④⑤";
   /* 上：問題（小さめの「問題」の箱）。下：解き方の道すじ。いま答えるステップだけ 大きなカードにして 選択肢を その中に */
   const rows = q.steps.map((s2, j) => {
-    if (j < si || (j === si && done && j !== si)) return `<div class="wsr ${G.sres[j] ? "ok" : "ng"}"><span class="no">${NUM[j]}</span><span class="sask">${s2.ask}</span><span class="ans">${G.sres[j] ? "✓" : "✕ →"} ${s2.ans}</span></div>`;
+    if (j < si || (G.qdone && j === si)) return `<div class="wsr ${G.sres[j] ? "ok" : "ng"}"><span class="no">${NUM[j]}</span><span class="sask">${s2.ask}</span><span class="ans">${G.sres[j] ? "✓" : "✕ →"} ${s2.ans}</span></div>`;
     if (j === si) {
       const ch = s2.ch.map((c2, i) => { const cls = !done ? "" : c2 === s2.ans ? " right" : i === G.pick ? " wrong" : ""; return `<button type="button" class="choice${cls}" data-gp="${i}"${done ? " disabled" : ""}><span class="kb">${i + 1}</span>${c2}</button>`; }).join("");
       return `<div class="wsr cur${done ? (G.sres[j] ? " ok" : " ng") : ""}"><div class="curhd"><span class="no">${NUM[j]}</span><span class="sask">${s2.ask}</span><span class="here">${done ? (G.sres[j] ? "✓ 正解" : "✕ ざんねん") : "いまここ"}</span></div><div class="choices steps">${ch}</div></div>`;
@@ -8104,8 +8111,12 @@ function drawStepQ(el, q) {
     return `<div class="wsr fut"><span class="no">${NUM[j]}</span><span class="sask">次のステップ</span></div>`;
   }).join("");
   el.innerHTML = `<div class="gcat"><span class="pill">${q.cat}</span><span class="stars" title="むずかしさ">${"★".repeat(q.w)}<i>${"★".repeat(3 - q.w)}</i></span><span class="r">✅ 完答 ${G.ok}　✕ ${G.miss}</span></div>
-    <div class="sprob"><b>問題</b><span>${termify(q.q)}</span></div>${q.fig ? `<div class="gfig small">${q.fig}</div>` : ""}${G.hint ? hintHTML(q) : ""}
-    <div class="ws"><div class="wshd">🪜 解き方（${n} ステップ）</div>${rows}</div>`;
+    <div class="sprob"><b>第 ${G.qi} 問</b><span>${termify(q.q)}</span></div>${q.fig ? `<div class="gfig small">${q.fig}</div>` : ""}${G.hint ? hintHTML(q) : ""}
+    <div class="ws"><div class="wshd">🪜 解き方（${n} ステップ）</div>${rows}</div>${G.qdone ? (() => { const good = G.sres.filter(Boolean).length, all = good === n;
+      return `<div class="qdone ${all ? "ok" : "ng"}"><div class="qdt">${all ? "✅ 完答！" : `第 ${G.qi} 問 おわり`}</div><div class="qds">${all ? "" : `${n} ステップ中 ${good} ステップ正解　`}この問題 <b>+${fmtN(G.qPts || 0)}</b> 点　⏸ 時計は止まっています</div><button type="button" class="btn main big" data-g="next">次の問題へ ▶</button><div class="qbar"><i style="animation-duration:${all ? 1.8 : 3.2}s"></i></div></div>`; })() : ""}`;
+  /* 新しい問題になったとき：「第○問」の箱を光らせる */
+  if (G.lastQi !== G.qi) { G.lastQi = G.qi; const sp = el.querySelector(".sprob"); if (sp && G.qi > 1) sp.classList.add("newq"); }
+  if (G.qdone) { const qd = el.querySelector(".qdone"); if (qd && narrowMQ.matches) qd.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
   /* 新しいステップに かわったとき：カードを目立たせて、スマホでは 見える位置へ */
   const cur = el.querySelector(".wsr.cur");
   if (cur && !done && G.lastSi !== G.qi + ":" + si) {
@@ -8125,20 +8136,27 @@ function pickStep(i) {
     const half = (G.hint ? 0.5 : 1) * quick, all = last && G.sres.every(Boolean);
     let pts = Math.round(15 * q.w * mult() * half), sec = bonusSec(q.w, G.ok) / n * half;
     if (all) { pts += Math.round(15 * q.w * mult() * (G.hint ? 0.5 : 1)); G.ok++; }
-    G.score += pts; G.stepOk = (G.stepOk || 0) + 1;
+    G.score += pts; G.qPts = (G.qPts || 0) + pts; G.stepOk = (G.stepOk || 0) + 1;
     addTime(Math.round((sec + (G.combo % 5 === 0 ? COMBO_BONUS : 0)) * 10) / 10, all ? "完答！" : G.combo % 5 === 0 ? `${G.combo} コンボ！` : quick < 1 ? "早おし" : "");
   } else {
     G.combo = 0; G.miss++; G.missRun++;
     const k = Math.min(3, G.missRun); addTime(-STEP_PENALTY * k, k > 1 ? "連続ミス" : "");
   }
+  /* さいごのステップ：「第○問 おわり」を出して 時計を止める（次の問題へは ボタンか 少し待つ） */
+  if (last) {
+    G.log.push({ q, ok: G.sres.every(Boolean), pick: "", hint: G.hint, trail: stepTrail(q) });
+    G.qdone = true; const qi = G.qi;
+    drawQ(); pushScore();
+    setTimeout(() => { if (G && G.qdone && G.qi === qi) advanceQ(); }, G.sres.every(Boolean) ? 1800 : 3200);
+    return;
+  }
   drawQ(); pushScore();
   setTimeout(() => {
     if (!G || G.over) return;
-    if (!last) { G.si++; G.pick = -1; G.lock = false; G.sStart = now(); drawQ(); return; }
-    G.log.push({ q, ok: G.sres.every(Boolean), pick: "", hint: G.hint, trail: stepTrail(q) });
-    nextQ(); drawQ();
+    G.si++; G.pick = -1; G.lock = false; G.sStart = now(); drawQ();
   }, ok ? 320 : STEP_WRONG_WAIT);
 }
+function advanceQ() { if (!G || !G.qdone || G.over) return; nextQ(); drawQ(); }
 function hintHTML(q) {
   const fo = formulaOf(q.key), extra = q.hint ? [].concat(q.hint)[0] : "";
   return `<div class="fhint">${fo ? `<b>📐 ${fo[0]}</b>${fo[1]}` : ""}${extra ? `<div>💡 ${extra}</div>` : ""}</div>`;
@@ -8179,7 +8197,8 @@ function runClock(c, onEnd) {
     const t = now();
     if (t < G.startAt) { drawQ(); return; }
     if (wasCount) { wasCount = false; drawQ(); }
-    if (t >= G.endAt && !G.over) { if (G.q && G.q.steps) G.log.push({ q: G.q, pick: null, ok: false, trail: stepTrail(G.q) }); else if (G.pick < 0 && G.q) G.log.push({ q: G.q, pick: null, ok: false }); G.over = true; G.played = Math.round((t - G.startAt) / 1000); clearInterval(stop); onEnd(); return; }
+    if (G.qdone && G.pauseT) G.endAt += t - G.pauseT; G.pauseT = G.qdone ? t : 0; // 「第○問 おわり」のあいだは 時計を止める
+    if (t >= G.endAt && !G.over) { if (G.q && G.q.steps && !G.qdone) G.log.push({ q: G.q, pick: null, ok: false, trail: stepTrail(G.q) }); else if (G.pick < 0 && G.q) G.log.push({ q: G.q, pick: null, ok: false }); G.over = true; G.played = Math.round((t - G.startAt) / 1000); clearInterval(stop); onEnd(); return; }
     drawHud();
   });
   drawQ();
@@ -8190,8 +8209,9 @@ function bindPlay(c, box, onQuit) {
     if (b.dataset.gp != null && G) pickChoice(+b.dataset.gp);
     else if (b.dataset.g === "quit") onQuit();
     else if (b.dataset.g === "hint") useHint();
+    else if (b.dataset.g === "next") advanceQ();
   });
-  c.on(document, "keydown", e => { if (G && !G.over && /^[1-4]$/.test(e.key) && !e.target.closest("input,textarea")) pickChoice(+e.key - 1); });
+  c.on(document, "keydown", e => { if (!G || G.over || e.target.closest("input,textarea")) return; if (/^[1-4]$/.test(e.key)) pickChoice(+e.key - 1); else if (G.qdone && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); advanceQ(); } });
 }
 function afterGame() {
   const coins = Math.floor(G.score / 20);
